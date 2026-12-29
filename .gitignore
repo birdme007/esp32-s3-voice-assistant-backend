@@ -1,0 +1,10 @@
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 运行时录音落盘（临时产物，不纳入版本管理）
+uploads/*.wav
+
+# 本地环境变量 / 密钥（切勿提交真实 Key）
+.env

@@ -1,0 +1,8 @@
+# ESP32-S3 小智语音助手后端依赖
+# Python 3.10+
+
+paho-mqtt>=2.0        # MQTT 信令收发
+websockets>=12.0      # Realtime 流式 ASR WebSocket
+edge-tts>=7.0         # 在线神经语音合成 TTS
+imageio-ffmpeg>=0.5   # 自带 ffmpeg，mp3 -> PCM 转码
+cnlunar>=0.2.5        # 本地节气 / 农历法定节日计算
