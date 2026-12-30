@@ -7,7 +7,7 @@ r"""
   - LLM：DeepSeek 带工具决策（chat_with_tools）
   - UDP 8081：tts start -> edge-tts 合成 -> UDP 下发 -> tts stop
 
-运行：py D:\temp\httpd\backend_full_loop.py
+运行：python backend_full_loop.py
 """
 import json
 import os
@@ -26,7 +26,7 @@ from tts_edge import synthesize as tts_synthesize, stream_pcm_chunks
 import llm
 
 # ============ 配置 ============
-BROKER_HOST = "192.168.43.5"
+BROKER_HOST = "127.0.0.1"
 BROKER_PORT = 1883
 PUB_TOPIC = "device-server"
 SUB_PREFIX = "devices/p2p/"
@@ -36,8 +36,23 @@ BOARD_IP_LOCK = threading.Lock()
 UDP_UP_PORT = 8080      # 后端收板子上行
 UDP_DOWN_PORT = 8081     # 板子收后端下行
 
-SAVE_DIR = r"D:\temp\httpd\uploads"
-REPLY_WAV = r"D:\temp\httpd\clean_voice_trim.wav"
+# 本机局域网 IP：握手回包要告诉板端 UDP 服务器地址；MQTT 连本机用 127.0.0.1，不能混用
+def _local_lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # 不真正建连，仅借助 UDP 路由表选出出口网卡 IP
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+LAN_IP = _local_lan_ip()
+
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SAVE_DIR = os.path.join(_BASE_DIR, "uploads")
+REPLY_WAV = os.path.join(_BASE_DIR, "clean_voice_trim.wav")
 
 # 下行模式：text=只下发 llm 文本；tts=edge-tts 合成语音 UDP 下发；audio=UDP 播固定 wav
 DOWNLINK_MODE = "tts"
@@ -824,7 +839,7 @@ def _dispatch_message(client, msg, m):
         llm.clear_history(sid)
         reply = {
             "type": "hello", "session_id": sid, "transport": "udp",
-            "udp": {"server": BROKER_HOST, "port": UDP_UP_PORT},
+            "udp": {"server": LAN_IP, "port": UDP_UP_PORT},
             "audio_params": {"format": "pcm", "sample_rate": SAMPLE_RATE,
                              "channels": 1, "frame_duration": 30},
         }

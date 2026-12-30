@@ -113,9 +113,19 @@ def stream_pcm_chunks(text, voice=VOICE, rate=RATE):
             connect_timeout=5, receive_timeout=6,
             max_retries=1, retry_delay=0.5)
         async for chunk in comm.stream():
-            if chunk["type"] == "audio":
+            if chunk["type"] != "audio":
+                continue
+            # ffmpeg 被打断/提前退出后 stdin 管道已关闭，写会抛 OSError，直接停止喂数据即可
+            if proc.poll() is not None:
+                break
+            try:
                 proc.stdin.write(chunk["data"])
-        proc.stdin.close()
+            except (OSError, ValueError):
+                break
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
 
     def _writer():
         try:
@@ -125,7 +135,6 @@ def stream_pcm_chunks(text, voice=VOICE, rate=RATE):
                 proc.stdin.close()
             except OSError:
                 pass
-            raise
 
     threading.Thread(target=_writer, daemon=True).start()
 

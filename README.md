@@ -191,7 +191,7 @@ export DEEPSEEK_API_KEY="<你的 DeepSeek Key>"
    # Windows
    start_backend.bat
    # 或直接
-   py backend_full_loop.py
+   python backend_full_loop.py
    ```
 
 5. 板端上电连接同一网络，发起唤醒/对话；后端控制台按 `[HH:MM:SS.mmm] [标签] 消息` 格式打印全链路耗时与诊断信息。
